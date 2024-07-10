@@ -1,4 +1,4 @@
-package com.yx.cafe.dto;
+package com.yx.cafe.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

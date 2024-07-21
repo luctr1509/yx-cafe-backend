@@ -12,8 +12,10 @@ import com.yx.cafe.exception.NotFoundException;
 import com.yx.cafe.exception.ValidationException;
 import com.yx.cafe.model.Employee;
 import com.yx.cafe.model.User;
+import com.yx.cafe.model.WorkShift;
 import com.yx.cafe.model.security.UserPrincipal;
 import com.yx.cafe.repository.UserRepository;
+import com.yx.cafe.repository.WorkShiftRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,6 +30,7 @@ import java.util.stream.Collectors;
 public class EmployeeService {
 
     private final UserRepository userRepository;
+    private final WorkShiftRepository workShiftRepository;
 
     public EmployeeResponse getCurrentEmployee() {
         try {
@@ -208,4 +211,19 @@ public class EmployeeService {
         }
     }
 
+    public List<Employee> getEmployeesByWorkShiftId(String shiftId) {
+        try {
+            WorkShift shift = workShiftRepository.findById(shiftId)
+                    .orElseThrow(() -> new NotFoundException("WorkShift not found with id: " + shiftId));
+
+            return userRepository.findAllById(shift.getEmployeeIds()).stream()
+                    .filter(user -> user instanceof Employee)
+                    .map(user -> (Employee) user)
+                    .toList();
+        } catch (NotFoundException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new DatabaseException("Failed to retrieve employees by work shift: " + e.getMessage());
+        }
+    }
 }

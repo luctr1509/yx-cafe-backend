@@ -67,5 +67,11 @@ public class EmployeeController {
     public ResponseEntity<List<Employee>> getSignedEmployees() {
         return ResponseEntity.ok(employeeService.getSignedEmployees());
     }
-    
+
+    @GetMapping("/work-shift/{shiftId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<Employee>> getEmployeesByWorkShift(
+            @PathVariable String shiftId) {
+        return ResponseEntity.ok(employeeService.getEmployeesByWorkShiftId(shiftId));
+    }
 }

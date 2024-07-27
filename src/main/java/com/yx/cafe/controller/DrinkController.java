@@ -59,4 +59,9 @@ public class DrinkController {
     public ResponseEntity<List<Drink>> getRecentlyAddedDrinks() {
         return ResponseEntity.ok(drinkService.getRecentlyAddedDrinks());
     }
+
+    @GetMapping("/best-seller")
+    public ResponseEntity<List<Drink>> getBestSellerDrinks() {
+        return ResponseEntity.ok(drinkService.getBestSellerDrinks());
+    }
 }

@@ -9,8 +9,11 @@ import com.yx.cafe.exception.NotFoundException;
 import com.yx.cafe.exception.ValidationException;
 import com.yx.cafe.model.Category;
 import com.yx.cafe.model.Drink;
+import com.yx.cafe.model.Order;
+import com.yx.cafe.model.OrderItem;
 import com.yx.cafe.repository.CategoryRepository;
 import com.yx.cafe.repository.DrinkRepository;
+import com.yx.cafe.repository.OrderRepository;
 import com.yx.cafe.util.SlugUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +28,7 @@ public class DrinkService {
 
     private final DrinkRepository drinkRepository;
     private final CategoryRepository categoryRepository;
+    private final OrderRepository orderRepository;
 
     public List<Drink> getAllDrinks() {
         try {
@@ -165,6 +169,45 @@ public class DrinkService {
             return drinkRepository.findTop5ByOrderByIdDesc(); // Assuming the repository method exists
         } catch (Exception e) {
             throw new DatabaseException("Failed to retrieve recently added drinks: " + e.getMessage());
+        }
+    }
+
+    public List<Drink> getBestSellerDrinks() {
+        try {
+            // Retrieve all orders and calculate drink sold amounts
+            List<Order> orders = orderRepository.findAll(); // Assuming `orderRepository` is injected
+
+            Map<String, Integer> drinkSalesMap = new HashMap<>();
+            for (Order order : orders) {
+                for (OrderItem item : order.getItems()) {
+                    drinkSalesMap.put(
+                            item.getDrinkId(),
+                            drinkSalesMap.getOrDefault(item.getDrinkId(), 0) + item.getQuantity()
+                    );
+                }
+            }
+
+            // Sort drinks by sold amount in descending order
+            List<Map.Entry<String, Integer>> sortedSales = drinkSalesMap.entrySet()
+                    .stream()
+                    .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                    .limit(5)
+                    .toList();
+
+            // Fetch the top 5 drinks with their sold amounts
+            List<Drink> bestSellerDrinks = sortedSales.stream()
+                    .map(entry -> {
+                        Drink drink = drinkRepository.findById(entry.getKey())
+                                .orElseThrow(() -> new NotFoundException("Drink not found with ID: " + entry.getKey()));
+                        drink.setSoldAmount(entry.getValue()); // Assuming `soldAmount` is added in the `Drink` model
+                        return drink;
+                    })
+                    .toList();
+
+            return bestSellerDrinks;
+
+        } catch (Exception e) {
+            throw new DatabaseException("Failed to retrieve best-seller drinks: " + e.getMessage());
         }
     }
 }
